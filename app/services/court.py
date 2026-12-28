@@ -15,7 +15,7 @@ Characters:
 - judge: One witty closing punchline, like a proverb. Do NOT announce the verdict: the court has already read it out.
 
 What happens in each line:
-- finance_1: shouts "Objection!" and accuses or questions the AI, based on ai_decision.
+- finance_1: shouts "Objection!" and accuses the AI, following opening_accusation.
 - manager_1: a dramatic excuse for paying right now.
 - finance_2: the evidence, following evidence_to_reveal exactly.
 - manager_2: a funny surrender or victory, following manager_ending.
@@ -40,11 +40,20 @@ SCHEMA = {
     "additionalProperties": False,
 }
 
+ACCUSATION = {
+    "approve": "The AI APPROVED this invoice. Why did it approve so easily?",
+    "hold": "The AI put this invoice on HOLD. Why did it hold the payment?",
+}
+OPPOSITE = {"approve": r"\b(hold|rok)", "hold": r"\b(approve|pass)"}
+
+# Accusing a vendor is unfair, and an underscore means a field name leaked into the scene.
+NOT_ALLOWED = re.compile(r"\b(chor|fraud|scam|cheat|thief)|_", re.I)
+FULL_MARKS = re.compile(r"\b100\s*(%|percent)", re.I)  # "100 percent sure" is a phrase, not evidence
 NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
 
 
 def _numbers(text: str) -> set[float]:
-    return {float(n.replace(",", "")) for n in NUMBER.findall(text)}
+    return {float(n.replace(",", "")) for n in NUMBER.findall(FULL_MARKS.sub("", text))}
 
 
 def _verdict(case: Case) -> str:
@@ -58,9 +67,9 @@ def _facts(case: Case) -> dict:
     return {
         "vendor": case.invoice.vendor,
         "items": [i.description for i in case.invoice.items],
-        "ai_decision": case.ai.decision,
+        "opening_accusation": ACCUSATION[case.ai.decision],
         "was_the_ai_right": case.ai_was_right,
-        "evidence_to_reveal": problems or "Every check passed. Finance admits there is no mistake at all.",
+        "evidence_to_reveal": problems or "Every check passed. Finance admits there is no mistake at all. Mention no numbers.",
         "manager_ending": "Surrenders to the evidence" if problems else "Celebrates, because the vendor can be paid",
     }
 
@@ -91,17 +100,27 @@ def _backup(case: Case) -> dict:
     }
 
 
+def _is_good(answer: dict, allowed: set[float], decision: str) -> bool:
+    if not all(isinstance(answer.get(n), str) and answer[n].strip() for n in ORDER):
+        return False
+    scene = " ".join(answer[n] for n in ORDER)
+    return (
+        _numbers(scene) <= allowed
+        and not NOT_ALLOWED.search(scene)
+        and not re.search(OPPOSITE[decision], answer["finance_1"], re.I)
+    )
+
+
 def hold_trial(case: Case) -> Trial:
     facts = _facts(case)
     allowed = _numbers(str(facts))
     script = None
-    for _ in range(2):
+    for _ in range(3):
         try:
             answer = ask_json(PROMPT, facts, SCHEMA, temperature=0.8)
         except SarvamError:
             continue
-        complete = all(isinstance(answer.get(n), str) and answer[n].strip() for n in ORDER)
-        if complete and _numbers(" ".join(answer[n] for n in ORDER)) <= allowed:
+        if _is_good(answer, allowed, case.ai.decision):
             script = answer
             break
     backup_used = script is None
