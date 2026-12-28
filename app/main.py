@@ -5,12 +5,14 @@ from pydantic import ValidationError
 from sarvamai.core.api_error import ApiError
 
 from app.api.invoices import router as invoices_router
+from app.api.trials import router as trials_router
 from app.services.llm import SarvamError
 
 load_dotenv()
 
 app = FastAPI(title="Invoice Court", description="The AI approves the invoice. Then the AI goes on trial.")
 app.include_router(invoices_router)
+app.include_router(trials_router)
 
 
 @app.exception_handler(SarvamError)

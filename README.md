@@ -11,7 +11,7 @@ Built for the Sarvam Year-End Hackathon 2026.
 - [x] Checks for totals, GST, quantities, prices and duplicates
 - [x] Invoice reader using Sarvam Document AI, tested live on both sample invoices
 - [x] The AI makes its own decision with Sarvam 105B, the checks judge it, and a person has the final say
-- [ ] The courtroom argument (Sarvam 105B)
+- [x] The Hinglish courtroom argument, written by Sarvam 105B with the verdict decided by code
 - [ ] Spoken voices (Bulbul)
 - [ ] Web page
 

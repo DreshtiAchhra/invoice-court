@@ -62,3 +62,4 @@ class Trial(BaseModel):
     ai_was_right: bool
     correct_decision: Decision
     lines: list[Line]
+    backup_used: bool = Field(description="True if the ready-made script was used instead of Sarvam 105B")
