@@ -1,11 +1,9 @@
 """Reads an invoice with Sarvam Document AI."""
 import json
-import os
 import time
 
-from sarvamai import SarvamAI
-
 from app.models import Invoice
+from app.services.llm import SarvamError, client
 
 FINISHED = {"completed", "partially_completed", "failed", "rejected"}
 
@@ -43,23 +41,16 @@ SCHEMA = {
 }
 
 
-class ReaderError(Exception):
-    pass
-
-
 def read_invoice(filename: str, content: bytes, mime: str, timeout: float = 90) -> Invoice:
-    key = os.getenv("SARVAM_API_KEY")
-    if not key:
-        raise ReaderError("SARVAM_API_KEY is missing. Add it to the .env file.")
-    client = SarvamAI(api_subscription_key=key)
-    job = client.doc_ai.extract(
+    doc_ai = client().doc_ai
+    job = doc_ai.extract(
         file=[(filename, content, mime)], schema=json.dumps(SCHEMA), language="en-IN", output_format="json",
     )
     deadline = time.monotonic() + timeout
-    while (status := client.doc_ai.get_status(job_id=job.job_id).status) not in FINISHED:
+    while (status := doc_ai.get_status(job_id=job.job_id).status) not in FINISHED:
         if time.monotonic() > deadline:
-            raise ReaderError("Reading the invoice took too long. Please try again.")
+            raise SarvamError("Reading the invoice took too long. Please try again.")
         time.sleep(2)
     if status in {"failed", "rejected"}:
-        raise ReaderError(f"Document AI could not read this file ({status}).")
-    return Invoice.model_validate(client.doc_ai.get_results(job_id=job.job_id).result)
+        raise SarvamError(f"Document AI could not read this file ({status}).")
+    return Invoice.model_validate(doc_ai.get_results(job_id=job.job_id).result)

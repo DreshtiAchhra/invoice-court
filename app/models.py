@@ -1,4 +1,5 @@
 from decimal import Decimal
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -29,7 +30,35 @@ class Check(BaseModel):
     message: str
 
 
-class Review(BaseModel):
+Decision = Literal["approve", "hold"]
+
+
+class AiDecision(BaseModel):
+    decision: Decision
+    reason: str
+
+
+class Case(BaseModel):
+    id: str
     invoice: Invoice
-    decision: str = Field(description="'approve' if every check passed, otherwise 'hold'")
+    ai: AiDecision
     checks: list[Check]
+    correct_decision: Decision = Field(description="What the checks say should happen")
+    ai_was_right: bool
+    human_decision: Decision | None = Field(default=None, description="The final say belongs to a person")
+
+
+class HumanDecision(BaseModel):
+    decision: Decision
+
+
+class Line(BaseModel):
+    speaker: Literal["finance", "manager", "judge"]
+    text: str
+
+
+class Trial(BaseModel):
+    case_id: str
+    ai_was_right: bool
+    correct_decision: Decision
+    lines: list[Line]

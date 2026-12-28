@@ -2,7 +2,7 @@
 import re
 from decimal import Decimal
 
-from app.models import Check, Invoice
+from app.models import Check, Decision, Invoice
 
 GSTIN = re.compile(r"\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]")
 TOLERANCE = Decimal("1")  # invoices are often rounded to the nearest rupee
@@ -81,7 +81,12 @@ def _po_problems(inv: Invoice, purchase_orders: dict) -> list[str]:
             problems.append(f"{item.description}: billed at {item.unit_price}, but the agreed price is {price}")
     for key, quantity in billed.items():
         if quantity > ordered[key]["quantity"]:
-            problems.append(f"{ordered[key]['description']}: billed for {quantity}, but only {ordered[key]['quantity']} were ordered")
+            extra = quantity - ordered[key]["quantity"]
+            cost = extra * Decimal(str(ordered[key]["unit_price"]))
+            problems.append(
+                f"{ordered[key]['description']}: billed for {quantity}, but only {ordered[key]['quantity']} were ordered "
+                f"({extra} extra, worth Rs {cost} before GST)"
+            )
     return problems
 
 
@@ -89,5 +94,5 @@ def invoice_key(inv: Invoice) -> tuple[str, str]:
     return _key(inv.vendor_gstin), _key(inv.invoice_number)
 
 
-def decide(checks: list[Check]) -> str:
+def decide(checks: list[Check]) -> Decision:
     return "approve" if all(c.passed for c in checks) else "hold"
