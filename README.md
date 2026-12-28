@@ -9,7 +9,7 @@ Built for the Sarvam Year-End Hackathon 2026.
 
 - [x] Made-up sample invoices and purchase orders
 - [x] Checks for totals, GST, quantities, prices and duplicates
-- [x] Invoice reader code using Sarvam Document AI (live test pending)
+- [x] Invoice reader using Sarvam Document AI, tested live on both sample invoices
 - [ ] The courtroom argument (Sarvam 105B)
 - [ ] Spoken voices (Bulbul)
 - [ ] Web page
