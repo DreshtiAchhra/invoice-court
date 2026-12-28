@@ -1,0 +1,4 @@
+{
+  "PO-101": {"vendor": "Demo Furniture Traders", "items": [{"description": "Office Chair", "quantity": 45, "unit_price": 1200}]},
+  "PO-102": {"vendor": "Demo Lights Supply", "items": [{"description": "Desk Lamp", "quantity": 20, "unit_price": 850}]}
+}
